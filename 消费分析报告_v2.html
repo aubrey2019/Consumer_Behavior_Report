@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人消费行为深度分析报告 v2.0</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); min-height: 100vh; color: #e8e8e8; padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .header { text-align: center; padding: 40px 20px; background: rgba(255,255,255,0.05); border-radius: 20px; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5rem; background: linear-gradient(90deg, #00d4ff, #7b68ee, #ff6b9d); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+        .header .subtitle { color: #888; font-size: 1.1rem; }
+        .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .card { background: rgba(255,255,255,0.08); border-radius: 16px; padding: 25px; text-align: center; border: 1px solid rgba(255,255,255,0.1); transition: transform 0.3s; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 40px rgba(0,212,255,0.2); }
+        .card .value { font-size: 1.8rem; font-weight: bold; background: linear-gradient(90deg, #00d4ff, #7b68ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .card .label { color: #888; margin-top: 8px; font-size: 0.9rem; }
+        .card .change { font-size: 0.85rem; margin-top: 5px; }
+        .card .change.up { color: #ff6b9d; }
+        .section { background: rgba(255,255,255,0.05); border-radius: 20px; padding: 30px; margin-bottom: 30px; }
+        .section-title { font-size: 1.5rem; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid rgba(0,212,255,0.3); display: flex; align-items: center; gap: 10px; }
+        .section-title::before { content: ''; width: 4px; height: 24px; background: linear-gradient(180deg, #00d4ff, #7b68ee); border-radius: 2px; }
+        .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 25px; }
+        .chart-container { background: rgba(0,0,0,0.3); border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        .chart-title { font-size: 1.1rem; margin-bottom: 15px; color: #00d4ff; }
+        .chart { width: 100%; height: 400px; }
+        .chart-large { height: 500px; }
+        .insight-box { background: rgba(0,212,255,0.1); border-left: 4px solid #00d4ff; padding: 15px 20px; margin: 15px 0; border-radius: 0 10px 10px 0; font-size: 0.95rem; line-height: 1.6; }
+        .insight-box strong { color: #00d4ff; }
+        .insight-box.warning { background: rgba(255,107,157,0.1); border-color: #ff6b9d; }
+        .insight-box.success { background: rgba(0,230,118,0.1); border-color: #00e676; }
+        .insight-box.predict { background: rgba(123,104,238,0.15); border-color: #7b68ee; }
+        .highlight { color: #ff6b9d; font-weight: bold; }
+        .highlight-green { color: #00e676; font-weight: bold; }
+        .full-width { grid-column: 1 / -1; }
+        .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin: 20px 0; }
+        .metric-item { background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; text-align: center; }
+        .metric-item .num { font-size: 1.5rem; color: #00d4ff; font-weight: bold; }
+        .metric-item .desc { font-size: 0.85rem; color: #888; margin-top: 5px; }
+        .prediction-card { background: linear-gradient(135deg, rgba(123,104,238,0.2), rgba(0,212,255,0.1)); border: 1px solid rgba(123,104,238,0.3); border-radius: 16px; padding: 25px; margin: 15px 0; }
+        .prediction-card h4 { color: #7b68ee; margin-bottom: 15px; font-size: 1.1rem; }
+        .advice-list { list-style: none; padding: 0; }
+        .advice-list li { padding: 12px 15px; margin: 8px 0; background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 3px solid #00d4ff; }
+        .advice-list li.warning { border-left-color: #ff6b9d; }
+        .advice-list li.success { border-left-color: #00e676; }
+        .tag { display: inline-block; padding: 8px 16px; border-radius: 20px; margin: 5px; }
+        @media (max-width: 768px) { .chart-grid { grid-template-columns: 1fr; } .header h1 { font-size: 1.8rem; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🔍 个人消费行为深度分析报告</h1>
+        <p class="subtitle">数据周期：2021年8月 - 2026年3月 | 共计5,013笔消费记录 | 报告日期：2026年3月5日</p>
+    </div>
+
+    <div class="summary-cards">
+        <div class="card"><div class="value">¥716,096</div><div class="label">累计总支出</div><div class="change up">▲ 4.5年数据</div></div>
+        <div class="card"><div class="value">5,013</div><div class="label">消费笔数</div><div class="change">日均3.1笔</div></div>
+        <div class="card"><div class="value">¥142.85</div><div class="label">笔均消费</div><div class="change">中位数¥28.9</div></div>
+        <div class="card"><div class="value">¥13,248</div><div class="label">月均消费</div><div class="change up">▲ 同比+18%</div></div>
+        <div class="card"><div class="value">¥158,920</div><div class="label">年均消费</div><div class="change up">▲ 年增25%</div></div>
+        <div class="card"><div class="value">68%</div><div class="label">三大类占比</div><div class="change">住房+旅行+餐饮</div></div>
+        <div class="card"><div class="value">10+</div><div class="label">旅行目的地</div><div class="change">环球旅行家</div></div>
+        <div class="card"><div class="value">¥40,036</div><div class="label">单月最高</div><div class="change">2025年3月</div></div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">📊 核心消费洞察总结</h2>
+        <div class="insight-box"><strong>1. 消费能力持续提升：</strong>年支出从2021年的7.7万增长至2025年的18.6万，<span class="highlight">4年翻了2.4倍</span>，年均复合增长率达25%。</div>
+        <div class="insight-box"><strong>2. 体验型消费者画像：</strong>旅行支出占比<span class="highlight">22.2%</span>（¥15.9万），覆盖澳大利亚、英国、摩洛哥、土耳其、日本等10+目的地，年均2-3次国际旅行。</div>
+        <div class="insight-box"><strong>3. 餐饮消费特征：</strong>餐饮笔数占比高达<span class="highlight">59%</span>（2,963笔），但金额占比仅18.6%，笔均¥44.89，非奢侈型饮食习惯。</div>
+        <div class="insight-box"><strong>4. 数码/摄影爱好：</strong>数码类累计¥5.5万，购入无人机(¥1.4万)、镜头(¥1.07万)、iPhone15Pro等，显示对摄影/科技的持续投入。</div>
+        <div class="insight-box warning"><strong>5. 风险事件警示：</strong>2025年3月遭遇诈骗损失<span class="highlight">¥11,000</span>，占当月支出27.5%。建议加强资金安全意识。</div>
+        <div class="insight-box success"><strong>6. 住房成本可控：</strong>月均房租约¥3,500（占月支出26%），在一线城市属于合理水平。</div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">📈 模块一：整体消费概览</h2>
+        <div class="chart-grid">
+            <div class="chart-container full-width"><div class="chart-title">1.1 月度消费金额趋势图</div><div id="chart1" class="chart chart-large"></div></div>
+            <div class="chart-container"><div class="chart-title">1.2 年度消费对比与增长率</div><div id="chart2" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">1.3 月度消费笔数趋势</div><div id="chart3" class="chart"></div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">🎯 模块二：消费结构大盘</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">2.1 消费类别支出占比（环形图）</div><div id="chart4" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">2.2 消费类别金额排行</div><div id="chart5" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">2.3 消费笔数类别占比</div><div id="chart6" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">2.4 金额vs笔数交叉分析</div><div id="chart7" class="chart"></div></div>
+            <div class="chart-container full-width"><div class="chart-title">2.5 消费结构矩形树图</div><div id="chart8" class="chart chart-large"></div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">🔬 模块三：细分品类深度拆解</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">3.1 餐饮子类年度支出</div><div id="chart9" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">3.2 餐饮场景层级分析（旭日图）</div><div id="chart10" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">3.3 各类别笔均消费（雷达图）</div><div id="chart11" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">3.4 高单价类别对比</div><div id="chart12" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">3.5 旅行目的地消费分布</div><div id="chart13" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">3.6 数码设备消费明细</div><div id="chart14" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">3.7 交通出行方式分析</div><div id="chart15" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">3.8 生活日用细分</div><div id="chart16" class="chart"></div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">📅 模块四：时间维度精细分析</h2>
+        <div class="chart-grid">
+            <div class="chart-container full-width"><div class="chart-title">4.1 月度消费热力图</div><div id="chart17" class="chart chart-large"></div></div>
+            <div class="chart-container"><div class="chart-title">4.2 各月消费对比（多年叠加）</div><div id="chart18" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">4.3 季度消费趋势</div><div id="chart19" class="chart"></div></div>
+            <div class="chart-container full-width"><div class="chart-title">4.4 消费金额分布直方图</div><div id="chart20" class="chart"></div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">💎 模块五：大额消费专项分析</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">5.1 单笔支出TOP15排行</div><div id="chart21" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">5.2 大额消费类别占比（旭日图）</div><div id="chart22" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">5.3 大额消费年度分布</div><div id="chart23" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">5.4 消费金额区间分布（漏斗图）</div><div id="chart24" class="chart"></div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">☕ 模块六：高频小额消费分析</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">6.1 高频消费关键词云</div><div id="chart25" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">6.2 小额消费类别分布</div><div id="chart26" class="chart"></div></div>
+            <div class="chart-container full-width"><div class="chart-title">6.3 日常刚需消费月度趋势</div><div id="chart27" class="chart"></div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">🧠 模块七：消费行为与动机洞察</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">7.1 消费场景分类</div><div id="chart28" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">7.2 各年消费结构演变</div><div id="chart29" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">7.3 消费偏好综合评分</div><div id="chart30" class="chart"></div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">⚡ 模块八：消费效率与优化洞察</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">8.1 消费类别效率对比</div><div id="chart31" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">8.2 月度支出波动率</div><div id="chart32" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">8.3 帕累托分析（二八法则）</div><div id="chart33" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">8.4 刚需vs弹性消费比例</div><div id="chart34" class="chart"></div></div>
+        </div>
+        <div class="insight-box"><strong>效率洞察：</strong>消费呈现明显的"二八法则"——<span class="highlight">20%的消费笔数</span>贡献了<span class="highlight">80%的支出金额</span>。刚需消费占比约55%，弹性消费空间约45%。</div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">📊 模块九：同比环比深度分析</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">9.1 各年同月对比（雷达图）</div><div id="chart35" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">9.2 各类别年度增长率</div><div id="chart36" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">9.3 近12月消费趋势</div><div id="chart37" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">9.4 消费结构变迁（2021 vs 2025）</div><div id="chart38" class="chart"></div></div>
+        </div>
+        <div class="insight-box"><strong>变化洞察：</strong>与2021年相比，2025年消费结构发生显著变化——旅行占比从<span class="highlight">4%提升至32%</span>，数码占比从36%降至1%，反映从"装备积累期"进入"体验享受期"。</div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">💚 模块十：消费健康度评估</h2>
+        <div class="metrics-row">
+            <div class="metric-item"><div class="num">78/100</div><div class="desc">消费健康综合评分</div></div>
+            <div class="metric-item"><div class="num">55%</div><div class="desc">刚需支出占比</div></div>
+            <div class="metric-item"><div class="num">22%</div><div class="desc">体验消费占比</div></div>
+            <div class="metric-item"><div class="num">1.5%</div><div class="desc">意外损失占比</div></div>
+        </div>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">10.1 消费健康度仪表盘</div><div id="chart39" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">10.2 各维度健康评分</div><div id="chart40" class="chart"></div></div>
+        </div>
+        <div class="insight-box success"><strong>健康评估：</strong>整体消费结构健康，刚需占比合理（55%），弹性消费以旅行体验为主（22%）。<span class="highlight-green">建议</span>：保持现有消费节奏，可适当增加储蓄比例。</div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">🔮 模块十一：消费预测与智能规划</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">11.1 2026年全年支出预测</div><div id="chart41" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">11.2 各类别支出预测</div><div id="chart42" class="chart"></div></div>
+            <div class="chart-container full-width"><div class="chart-title">11.3 长期趋势预测（2026-2028）</div><div id="chart43" class="chart"></div></div>
+        </div>
+        <div class="prediction-card">
+            <h4>📈 2026年消费预测</h4>
+            <div class="metrics-row">
+                <div class="metric-item"><div class="num">¥175,000</div><div class="desc">预计全年支出</div></div>
+                <div class="metric-item"><div class="num">¥14,580</div><div class="desc">预计月均支出</div></div>
+                <div class="metric-item"><div class="num">-5.8%</div><div class="desc">较2025年变化</div></div>
+                <div class="metric-item"><div class="num">¥141,152</div><div class="desc">剩余预算(3-12月)</div></div>
+            </div>
+            <div class="insight-box predict"><strong>预测依据：</strong>基于历史消费规律、季节性因子预测。预计2026年支出较2025年略有下降，主要因无大型海外旅行计划（曼谷三亚已计入2月）。</div>
+        </div>
+        <div class="prediction-card">
+            <h4>💡 智能预算建议</h4>
+            <ul class="advice-list">
+                <li class="success"><strong>住房</strong>：月均预算 ¥3,900 | 年预算 ¥46,800 | 当前进度：17% ✓</li>
+                <li><strong>餐饮</strong>：月均预算 ¥2,500 | 年预算 ¥30,000 | 当前进度：20%</li>
+                <li><strong>交通</strong>：月均预算 ¥600 | 年预算 ¥7,200 | 当前进度：18%</li>
+                <li><strong>旅行</strong>：年预算 ¥40,000 | 已用 ¥6,189（曼谷三亚）| 剩余 ¥33,811</li>
+                <li class="warning"><strong>弹性支出</strong>：年预算 ¥50,000 | 建议预留应急资金</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">👤 模块十二：个人消费画像总结</h2>
+        <div class="chart-grid">
+            <div class="chart-container"><div class="chart-title">12.1 消费者类型定位</div><div id="chart44" class="chart"></div></div>
+            <div class="chart-container"><div class="chart-title">12.2 消费偏好DNA</div><div id="chart45" class="chart"></div></div>
+        </div>
+        <div class="prediction-card" style="background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(255,107,157,0.1));">
+            <h4>🎭 你的消费画像标签</h4>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0;">
+                <span class="tag" style="background: rgba(0,212,255,0.3); color: #00d4ff;">🌍 环球旅行家</span>
+                <span class="tag" style="background: rgba(123,104,238,0.3); color: #7b68ee;">📸 摄影爱好者</span>
+                <span class="tag" style="background: rgba(255,107,157,0.3); color: #ff6b9d;">🍜 性价比美食家</span>
+                <span class="tag" style="background: rgba(0,230,118,0.3); color: #00e676;">💻 数码达人</span>
+                <span class="tag" style="background: rgba(255,193,7,0.3); color: #ffc107;">🏠 品质生活派</span>
+                <span class="tag" style="background: rgba(255,87,34,0.3); color: #ff5722;">⚖️ 理性消费者</span>
+            </div>
+            <div class="insight-box"><strong>画像总结：</strong>你是一位典型的<span class="highlight">"体验优先型理性消费者"</span>。热爱旅行探索世界，对摄影/数码有专业级投入，日常饮食务实高效，社交支出适度（占比6%）。消费结构健康，具备良好的财务自控力。</div>
+        </div>
+    </div>
+</div>
+
+<script src="charts.js"></script>
+</body>
+</html>

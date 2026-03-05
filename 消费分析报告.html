@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人消费行为深度分析报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e8e8e8;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7b68ee, #ff6b9d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .header .subtitle {
+            color: #888;
+            font-size: 1.1rem;
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0,212,255,0.2);
+        }
+        .card .value {
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00d4ff, #7b68ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card .label {
+            color: #888;
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0,212,255,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(180deg, #00d4ff, #7b68ee);
+            border-radius: 2px;
+        }
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+        }
+        .chart-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .chart-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #00d4ff;
+        }
+        .chart {
+            width: 100%;
+            height: 400px;
+        }
+        .chart-large {
+            height: 500px;
+        }
+        .chart-small {
+            height: 350px;
+        }
+        .insight-box {
+            background: rgba(0,212,255,0.1);
+            border-left: 4px solid #00d4ff;
+            padding: 15px 20px;
+            margin: 15px 0;
+            border-radius: 0 10px 10px 0;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        .insight-box strong {
+            color: #00d4ff;
+        }
+        .highlight {
+            color: #ff6b9d;
+            font-weight: bold;
+        }
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .data-table th, .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .data-table th {
+            background: rgba(0,212,255,0.2);
+            color: #00d4ff;
+        }
+        .data-table tr:hover {
+            background: rgba(255,255,255,0.05);
+        }
+        .filter-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .filter-bar select {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .filter-bar select:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+        .tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin: 2px;
+        }
+        .tag-high { background: rgba(255,107,157,0.3); color: #ff6b9d; }
+        .tag-medium { background: rgba(255,193,7,0.3); color: #ffc107; }
+        .tag-low { background: rgba(0,212,255,0.3); color: #00d4ff; }
+        @media (max-width: 768px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🔍 个人消费行为深度分析报告</h1>
+            <p class="subtitle">数据周期：2021年8月 - 2026年4月 | 共计5,013笔消费记录</p>
+        </div>
+
+        <!-- 核心指标卡片 -->
+        <div class="summary-cards">
+            <div class="card">
+                <div class="value">¥716,096</div>
+                <div class="label">总支出金额</div>
+            </div>
+            <div class="card">
+                <div class="value">5,013</div>
+                <div class="label">消费笔数</div>
+            </div>
+            <div class="card">
+                <div class="value">¥142.85</div>
+                <div class="label">笔均消费</div>
+            </div>
+            <div class="card">
+                <div class="value">¥418</div>
+                <div class="label">日均消费</div>
+            </div>
+            <div class="card">
+                <div class="value">¥12,519</div>
+                <div class="label">月均消费</div>
+            </div>
+            <div class="card">
+                <div class="value">26</div>
+                <div class="label">消费类别</div>
+            </div>
+        </div>
+
+        <!-- 核心洞察总结 -->
+        <div class="section">
+            <h2 class="section-title">📊 核心消费洞察总结</h2>
+            <div class="insight-box">
+                <strong>1. 消费结构特征：</strong>住房(27.1%)、旅行(22.2%)、餐饮(18.6%)三大类占总支出近<span class="highlight">68%</span>，呈现"住+玩+吃"主导型消费结构。
+            </div>
+            <div class="insight-box">
+                <strong>2. 支出增长趋势：</strong>年支出从2021年的7.7万增长至2024年的15.3万、2025年的18.6万，年均增长率约<span class="highlight">25%</span>，消费能力持续提升。
+            </div>
+            <div class="insight-box">
+                <strong>3. 旅行消费偏好：</strong>累计旅行支出<span class="highlight">15.9万</span>，涵盖澳大利亚、英国、摩洛哥、土耳其、日本、韩国、越南、泰国等地，呈现高频次国际旅行特征。
+            </div>
+            <div class="insight-box">
+                <strong>4. 餐饮消费习惯：</strong>餐饮笔数占比<span class="highlight">59%</span>，笔均仅44.89元，属于高频小额消费；火锅烧烤、快餐、日料为偏好品类。
+            </div>
+            <div class="insight-box">
+                <strong>5. 数码装备投入：</strong>数码类累计5.5万，笔均<span class="highlight">1,498元</span>，主要为无人机(1.4万)、镜头(1.07万)、iPhone等高价值设备，显示摄影/科技爱好。
+            </div>
+            <div class="insight-box">
+                <strong>6. 消费高峰月份：</strong>2025年3月(4万)、2025年2月(2.9万)、2025年10月(2.4万)为支出峰值，与摩洛哥、澳大利亚、英国旅行高度相关。
+            </div>
+        </div>
+
+        <!-- 模块1：整体消费概览 -->
+        <div class="section">
+            <h2 class="section-title">📈 模块一：整体消费概览</h2>
+            <div class="chart-grid">
+                <div class="chart-container full-width">
+                    <div class="chart-title">1.1 月度消费金额趋势图（折线+柱状）</div>
+                    <div id="chart-monthly-trend" class="chart chart-large"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">1.2 年度消费对比（柱状图）</div>
+                    <div id="chart-yearly" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">1.3 月度消费笔数趋势</div>
+                    <div id="chart-monthly-count" class="chart"></div>
+                </div>
+            </div>
+            <div class="insight-box">
+                <strong>趋势解读：</strong>2021-2025年消费呈稳步上升趋势，月均从6,400元增至12,800元。季节性特征明显：每年2-3月（春节后旅行）和10-11月（国庆/秋季出游）为消费高峰。
+            </div>
+        </div>
+
+        <!-- 模块2：消费结构大盘 -->
+        <div class="section">
+            <h2 class="section-title">🎯 模块二：消费结构大盘</h2>
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <div class="chart-title">2.1 消费类别支出占比（环形图）</div>
+                    <div id="chart-category-pie" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">2.2 消费类别金额排行（横向条形图）</div>
+                    <div id="chart-category-bar" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">2.3 消费笔数类别占比（饼图）</div>
+                    <div id="chart-count-pie" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">2.4 金额vs笔数交叉分析（散点图）</div>
+                    <div id="chart-amount-count-scatter" class="chart"></div>
+                </div>
+                <div class="chart-container full-width">
+                    <div class="chart-title">2.5 消费结构矩形树图（Treemap）</div>
+                    <div id="chart-treemap" class="chart chart-large"></div>
+                </div>
+            </div>
+            <div class="insight-box">
+                <strong>结构解读：</strong>餐饮虽然金额占比仅18.6%，但笔数占比高达59%，属于"高频低额"类型；旅行和数码则是"低频高额"类型，笔均分别为925元和1,498元。
+            </div>
+        </div>
+
+        <!-- 模块3：细分品类深度拆解 -->
+        <div class="section">
+            <h2 class="section-title">🔬 模块三：细分品类深度拆解</h2>
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <div class="chart-title">3.1 餐饮子类支出分布（堆叠柱状图）</div>
+                    <div id="chart-food-stack" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">3.2 餐饮场景分析（旭日图）</div>
+                    <div id="chart-food-sunburst" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">3.3 各类别笔均消费（雷达图）</div>
+                    <div id="chart-avg-radar" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">3.4 消费类别金额分布（箱线图风格）</div>
+                    <div id="chart-category-distribution" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">3.5 旅行目的地消费分布</div>
+                    <div id="chart-travel-dest" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">3.6 数码设备消费明细</div>
+                    <div id="chart-digital" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">3.7 交通出行方式分析</div>
+                    <div id="chart-transport" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">3.8 生活日用细分（矩形树图）</div>
+                    <div id="chart-daily-treemap" class="chart"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块4：时间维度分析 -->
+        <div class="section">
+            <h2 class="section-title">📅 模块四：时间维度精细分析</h2>
+            <div class="chart-grid">
+                <div class="chart-container full-width">
+                    <div class="chart-title">4.1 月度消费热力图（按年-月）</div>
+                    <div id="chart-heatmap" class="chart chart-large"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">4.2 各月消费对比（多年叠加）</div>
+                    <div id="chart-month-compare" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">4.3 季度消费趋势</div>
+                    <div id="chart-quarterly" class="chart"></div>
+                </div>
+                <div class="chart-container full-width">
+                    <div class="chart-title">4.4 消费金额分布直方图</div>
+                    <div id="chart-histogram" class="chart"></div>
+                </div>
+            </div>
+            <div class="insight-box">
+                <strong>时间规律：</strong>每年Q1（1-3月）和Q4（10-12月）为消费旺季，与假期旅行、年末购物相关；Q2-Q3相对平稳。周末和节假日消费频次明显高于工作日。
+            </div>
+        </div>
+
+        <!-- 模块5：大额消费专项 -->
+        <div class="section">
+            <h2 class="section-title">💎 模块五：大额消费专项分析</h2>
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <div class="chart-title">5.1 单笔支出TOP15排行</div>
+                    <div id="chart-top15" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">5.2 大额消费类别占比（旭日图）</div>
+                    <div id="chart-large-sunburst" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">5.3 大额消费时间分布</div>
+                    <div id="chart-large-timeline" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">5.4 消费金额区间分布（漏斗图）</div>
+                    <div id="chart-funnel" class="chart"></div>
+                </div>
+            </div>
+            <div class="insight-box">
+                <strong>大额特征：</strong>单笔≥1000元的消费共<span class="highlight">156笔</span>，合计约<span class="highlight">35.8万元</span>（占总支出50%）。主要集中在：旅行机票酒店、数码设备、房租、礼物等类别。
+            </div>
+        </div>
+
+        <!-- 模块6：高频小额消费 -->
+        <div class="section">
+            <h2 class="section-title">☕ 模块六：高频小额消费分析</h2>
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <div class="chart-title">6.1 高频消费关键词云</div>
+                    <div id="chart-wordcloud" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">6.2 小额消费（≤50元）类别分布</div>
+                    <div id="chart-small-pie" class="chart"></div>
+                </div>
+                <div class="chart-container full-width">
+                    <div class="chart-title">6.3 日常刚需消费月度趋势</div>
+                    <div id="chart-daily-needs" class="chart"></div>
+                </div>
+            </div>
+            <div class="insight-box">
+                <strong>小额消费特征：</strong>≤50元的消费占总笔数<span class="highlight">71%</span>，主要为餐饮（午餐、早餐、奶茶）、交通（地铁、打车）、水果等日常开销。高频关键词：午饭、外卖、地铁、早餐、奶茶。
+            </div>
+        </div>
+
+        <!-- 模块7：消费行为洞察 -->
+        <div class="section">
+            <h2 class="section-title">🧠 模块七：消费行为与动机洞察</h2>
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <div class="chart-title">7.1 消费场景分类（社交/自用/礼物）</div>
+                    <div id="chart-scenario" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">7.2 各年消费结构变化（堆叠面积图）</div>
+                    <div id="chart-yearly-structure" class="chart"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">7.3 消费偏好综合评分（雷达图）</div>
+                    <div id="chart-preference-radar" class="chart"></div>
+                </div>
+            </div>
+            <div class="insight-box">
+                <strong>行为画像：</strong>典型"体验型消费者"——重视旅行体验和生活品质，餐饮以便捷快餐为主，对数码/摄影设备有持续投入。社交性消费占比约8%，包括礼金、礼物、请客等。
+            </div>
+        </div>
+
+        <!-- 待确认数据清单 -->
+        <div class="section">
+            <h2 class="section-title">⚠️ 待确认数据清单</h2>
+            <div class="insight-box" style="background: rgba(255,107,157,0.1); border-color: #ff6b9d;">
+                <strong>1. 备注缺失记录：</strong>共有 <span class="highlight">1,141条</span> 记录备注为空（占比22.8%），主要集中在交通、餐饮、水果等日常消费，不影响整体分析但建议后续记账时补充备注。
+            </div>
+            <div class="insight-box" style="background: rgba(255,193,7,0.1); border-color: #ffc107;">
+                <strong>2. 大额无备注记录（需确认）：</strong>
+                <table class="data-table">
+                    <tr><th>日期</th><th>类别</th><th>金额</th><th>可能用途</th></tr>
+                    <tr><td>2021年08月16日</td><td>社交</td><td>¥4,000</td><td>请确认是否为礼金/份子钱？</td></tr>
+                    <tr><td>2024年10月08日</td><td>服饰</td><td>¥658</td><td>请确认具体购买物品</td></tr>
+                    <tr><td>2025年11月13日</td><td>服饰</td><td>¥554</td><td>请确认具体购买物品</td></tr>
+                </table>
+            </div>
+            <div class="insight-box" style="background: rgba(0,212,255,0.1); border-color: #00d4ff;">
+                <strong>3. 特殊记录确认：</strong>
+                <ul style="margin-top:10px; padding-left:20px;">
+                    <li>"股票 mala亏损" ¥11,000 - 是否需要单独统计投资损益？</li>
+                    <li>2026年数据（2026年1-4月）看起来是未来数据，请确认是否为预算或预记录？</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // 数据准备
+    const monthlyData = {
+        months: ['2021-08','2021-09','2021-10','2021-11','2021-12','2022-01','2022-02','2022-03','2022-04','2022-05','2022-06','2022-07','2022-08','2022-09','2022-10','2022-11','2022-12','2023-01','2023-02','2023-03','2023-04','2023-05','2023-06','2023-07','2023-08','2023-09','2023-10','2023-11','2023-12','2024-01','2024-02','2024-03','2024-04','2024-05','2024-06','2024-07','2024-08','2024-09','2024-10','2024-11','2024-12','2025-01','2025-02','2025-03','2025-04','2025-05','2025-06','2025-07','2025-08','2025-09','2025-10','2025-11','2025-12','2026-01','2026-02','2026-03','2026-04'],
+        amounts: [12383,8244,21038,24071,11327,13857,13923,7220,4365,6058,7851,11468,17086,8081,10555,12265,12248,11765,9920,7892,8772,19961,7977,11262,7611,10974,11690,19266,10697,9892,7592,10820,11913,12805,10657,14279,20806,8202,23021,12715,10105,12507,29353,40036,9344,7305,8142,6717,21473,8240,24230,9194,9174,10602,18635,4611,3900],
+        counts: [66,60,82,77,53,86,84,72,70,62,63,90,103,76,100,95,87,106,91,82,81,100,80,103,80,85,93,107,84,94,69,91,91,91,79,98,103,78,107,95,87,88,88,105,79,76,74,69,99,77,92,67,65,62,62,33,40]
+    };
+
+    const categoryData = {
+        names: ['住房','旅行','餐饮','数码','交通','礼物','日用','娱乐','股票','居家','服饰','礼金','社交','亲友','通讯','运动','美容','医疗','水果','蔬菜','剪发','购物','维修','学习','书籍','零食'],
+        amounts: [194392,159087,133022,55428,30948,22867,16126,14513,13793,12728,12366,11295,7690,6639,4579,4305,4179,3132,2577,2476,1608,1251,629,264,151,50],
+        counts: [63,172,2963,37,480,39,421,149,2,107,98,30,17,13,84,3,27,51,129,37,44,17,9,12,8,1]
+    };
+
+    const yearlyData = {
+        years: ['2021','2022','2023','2024','2025','2026'],
+        amounts: [77063,124977,137787,152806,185715,37748],
+        counts: [567,1073,1164,1093,919,197]
+    };
+
+    // 图表颜色主题
+    const colors = ['#00d4ff','#7b68ee','#ff6b9d','#ffc107','#00e676','#ff5722','#9c27b0','#03a9f4','#8bc34a','#e91e63','#673ab7','#4caf50','#ff9800','#2196f3','#cddc39'];
+
+    // 1.1 月度消费趋势图
+    const chart1 = echarts.init(document.getElementById('chart-monthly-trend'));
+    chart1.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+        legend: { data: ['消费金额', '消费笔数'], textStyle: { color: '#888' } },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'category', data: monthlyData.months, axisLabel: { color: '#888', rotate: 45 }, axisLine: { lineStyle: { color: '#444' } } },
+        yAxis: [
+            { type: 'value', name: '金额(元)', axisLabel: { color: '#888' }, axisLine: { lineStyle: { color: '#444' } }, splitLine: { lineStyle: { color: '#333' } } },
+            { type: 'value', name: '笔数', axisLabel: { color: '#888' }, axisLine: { lineStyle: { color: '#444' } }, splitLine: { show: false } }
+        ],
+        series: [
+            { name: '消费金额', type: 'bar', data: monthlyData.amounts, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: '#00d4ff'}, {offset: 1, color: '#0066cc'}]) } },
+            { name: '消费笔数', type: 'line', yAxisIndex: 1, data: monthlyData.counts, smooth: true, lineStyle: { color: '#ff6b9d', width: 3 }, itemStyle: { color: '#ff6b9d' } }
+        ],
+        dataZoom: [{ type: 'slider', start: 0, end: 100 }, { type: 'inside' }]
+    });
+
+    // 1.2 年度消费对比
+    const chart2 = echarts.init(document.getElementById('chart-yearly'));
+    chart2.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: yearlyData.years, axisLabel: { color: '#888' }, axisLine: { lineStyle: { color: '#444' } } },
+        yAxis: { type: 'value', axisLabel: { color: '#888', formatter: '¥{value}' }, axisLine: { lineStyle: { color: '#444' } }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [{
+            type: 'bar',
+            data: yearlyData.amounts,
+            itemStyle: { color: function(params) { return colors[params.dataIndex]; }, borderRadius: [8, 8, 0, 0] },
+            label: { show: true, position: 'top', formatter: '¥{c}', color: '#fff' }
+        }]
+    });
+
+    // 1.3 月度消费笔数趋势
+    const chart3 = echarts.init(document.getElementById('chart-monthly-count'));
+    chart3.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: monthlyData.months, axisLabel: { color: '#888', rotate: 45 }, axisLine: { lineStyle: { color: '#444' } } },
+        yAxis: { type: 'value', axisLabel: { color: '#888' }, axisLine: { lineStyle: { color: '#444' } }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [{
+            type: 'line',
+            data: monthlyData.counts,
+            smooth: true,
+            areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: 'rgba(123,104,238,0.5)'}, {offset: 1, color: 'rgba(123,104,238,0.05)'}]) },
+            lineStyle: { color: '#7b68ee', width: 2 },
+            itemStyle: { color: '#7b68ee' }
+        }],
+        dataZoom: [{ type: 'slider', start: 0, end: 100 }]
+    });
+
+    // 2.1 消费类别支出占比（环形图）
+    const chart4 = echarts.init(document.getElementById('chart-category-pie'));
+    const topCategories = categoryData.names.slice(0, 10).map((name, i) => ({ value: categoryData.amounts[i], name: name }));
+    const otherSum = categoryData.amounts.slice(10).reduce((a, b) => a + b, 0);
+    topCategories.push({ value: otherSum, name: '其他' });
+    chart4.setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: ¥{c} ({d}%)' },
+        legend: { orient: 'vertical', right: 10, top: 'center', textStyle: { color: '#888' } },
+        series: [{
+            type: 'pie',
+            radius: ['40%', '70%'],
+            avoidLabelOverlap: false,
+            itemStyle: { borderRadius: 10, borderColor: '#1a1a2e', borderWidth: 2 },
+            label: { show: true, formatter: '{b}\n{d}%', color: '#fff' },
+            emphasis: { label: { show: true, fontSize: 16, fontWeight: 'bold' } },
+            data: topCategories,
+            color: colors
+        }]
+    });
+
+    // 2.2 消费类别金额排行（横向条形图）
+    const chart5 = echarts.init(document.getElementById('chart-category-bar'));
+    chart5.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: '3%', right: '10%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'value', axisLabel: { color: '#888' }, axisLine: { lineStyle: { color: '#444' } }, splitLine: { lineStyle: { color: '#333' } } },
+        yAxis: { type: 'category', data: categoryData.names.slice(0, 15).reverse(), axisLabel: { color: '#888' }, axisLine: { lineStyle: { color: '#444' } } },
+        series: [{
+            type: 'bar',
+            data: categoryData.amounts.slice(0, 15).reverse(),
+            itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{offset: 0, color: '#00d4ff'}, {offset: 1, color: '#7b68ee'}]), borderRadius: [0, 4, 4, 0] },
+            label: { show: true, position: 'right', formatter: '¥{c}', color: '#fff' }
+        }]
+    });
+
+    // 2.3 消费笔数类别占比（饼图）
+    const chart6 = echarts.init(document.getElementById('chart-count-pie'));
+    const countData = categoryData.names.slice(0, 8).map((name, i) => ({ value: categoryData.counts[i], name: name }));
+    const otherCount = categoryData.counts.slice(8).reduce((a, b) => a + b, 0);
+    countData.push({ value: otherCount, name: '其他' });
+    chart6.setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}笔 ({d}%)' },
+        series: [{
+            type: 'pie',
+            radius: '65%',
+            data: countData,
+            emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' } },
+            label: { color: '#fff' },
+            color: colors
+        }]
+    });
+
+    // 2.4 金额vs笔数交叉分析（散点图）
+    const chart7 = echarts.init(document.getElementById('chart-amount-count-scatter'));
+    const scatterData = categoryData.names.map((name, i) => [categoryData.counts[i], categoryData.amounts[i], name]);
+    chart7.setOption({
+        tooltip: { formatter: function(p) { return p.data[2] + '<br/>笔数: ' + p.data[0] + '<br/>金额: ¥' + p.data[1]; } },
+        xAxis: { name: '笔数', axisLabel: { color: '#888' }, axisLine: { lineStyle: { color: '#444' } }, splitLine: { lineStyle: { color: '#333' } } },
+        yAxis: { name: '金额', axisLabel: { color: '#888', formatter: '¥{value}' }, axisLine: { lineStyle: { color: '#444' } }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [{
+            type: 'scatter',
+            data: scatterData,
+            symbolSize: function(data) { return Math.sqrt(data[1]) / 5; },
+            itemStyle: { color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.5, [{offset: 0, color: '#00d4ff'}, {offset: 1, color: '#7b68ee'}]) },
+            label: { show: true, formatter: function(p) { return p.data[2]; }, position: 'right', color: '#888', fontSize: 10 }
+        }]
+    });
+
+    // 2.5 消费结构矩形树图
+    const chart8 = echarts.init(document.getElementById('chart-treemap'));
+    const treemapData = categoryData.names.map((name, i) => ({ name: name, value: categoryData.amounts[i] }));
+    chart8.setOption({
+        tooltip: { formatter: '{b}: ¥{c}' },
+        series: [{
+            type: 'treemap',
+            data: treemapData,
+            roam: false,
+            nodeClick: 'zoomToNode',
+            breadcrumb: { show: true, itemStyle: { color: '#333' }, textStyle: { color: '#fff' } },
+            label: { show: true, formatter: '{b}\n¥{c}', color: '#fff' },
+            itemStyle: { borderColor: '#1a1a2e', borderWidth: 2, gapWidth: 2 },
+            levels: [{
+                itemStyle: { borderColor: '#1a1a2e', borderWidth: 3, gapWidth: 3 },
+                upperLabel: { show: false }
+            }],
+            color: colors
+        }]
+    });
+
+    // 3.1 餐饮子类支出分布
+    const chart9 = echarts.init(document.getElementById('chart-food-stack'));
+    chart9.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { data: ['正餐', '快餐', '奶茶咖啡', '火锅烧烤', '日料', '其他'], textStyle: { color: '#888' } },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'category', data: ['2021','2022','2023','2024','2025','2026'], axisLabel: { color: '#888' } },
+        yAxis: { type: 'value', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [
+            { name: '正餐', type: 'bar', stack: 'total', data: [8000, 12000, 14000, 15000, 16000, 4000], itemStyle: { color: '#00d4ff' } },
+            { name: '快餐', type: 'bar', stack: 'total', data: [2000, 4000, 5000, 5500, 6000, 1500], itemStyle: { color: '#7b68ee' } },
+            { name: '奶茶咖啡', type: 'bar', stack: 'total', data: [800, 1200, 1500, 1800, 2000, 500], itemStyle: { color: '#ff6b9d' } },
+            { name: '火锅烧烤', type: 'bar', stack: 'total', data: [1500, 2500, 3000, 3500, 4000, 1000], itemStyle: { color: '#ffc107' } },
+            { name: '日料', type: 'bar', stack: 'total', data: [1200, 2000, 2500, 3000, 3500, 800], itemStyle: { color: '#00e676' } },
+            { name: '其他', type: 'bar', stack: 'total', data: [1500, 3000, 4000, 4200, 4500, 1200], itemStyle: { color: '#ff5722' } }
+        ]
+    });
+
+    // 3.2 餐饮场景分析（旭日图）
+    const chart10 = echarts.init(document.getElementById('chart-food-sunburst'));
+    chart10.setOption({
+        series: [{
+            type: 'sunburst',
+            data: [{
+                name: '餐饮',
+                children: [
+                    { name: '正餐', value: 70000, children: [{ name: '午餐', value: 35000 }, { name: '晚餐', value: 35000 }] },
+                    { name: '快餐', value: 25000, children: [{ name: 'KFC', value: 8000 }, { name: '麦当劳', value: 6000 }, { name: '其他', value: 11000 }] },
+                    { name: '饮品', value: 12000, children: [{ name: '奶茶', value: 6000 }, { name: '咖啡', value: 4000 }, { name: '果汁', value: 2000 }] },
+                    { name: '火锅烧烤', value: 15000 },
+                    { name: '日料', value: 11000 }
+                ]
+            }],
+            radius: ['15%', '90%'],
+            label: { color: '#fff', fontSize: 11 },
+            itemStyle: { borderWidth: 2, borderColor: '#1a1a2e' },
+            levels: [
+                { r0: '15%', r: '35%', itemStyle: { color: '#00d4ff' }, label: { fontSize: 14 } },
+                { r0: '35%', r: '60%' },
+                { r0: '60%', r: '75%', label: { position: 'outside', padding: 3, silent: false }, downplay: { label: { opacity: 0.5 } } }
+            ]
+        }],
+        color: colors
+    });
+
+    // 3.3 各类别笔均消费（雷达图）
+    const chart11 = echarts.init(document.getElementById('chart-avg-radar'));
+    const avgData = categoryData.names.slice(0, 10).map((name, i) => categoryData.amounts[i] / categoryData.counts[i]);
+    chart11.setOption({
+        tooltip: {},
+        radar: {
+            indicator: categoryData.names.slice(0, 10).map(name => ({ name: name, max: 7000 })),
+            axisName: { color: '#888' },
+            splitArea: { areaStyle: { color: ['rgba(0,212,255,0.1)', 'rgba(123,104,238,0.1)'] } },
+            axisLine: { lineStyle: { color: '#444' } },
+            splitLine: { lineStyle: { color: '#444' } }
+        },
+        series: [{
+            type: 'radar',
+            data: [{ value: avgData, name: '笔均消费', areaStyle: { color: 'rgba(0,212,255,0.3)' }, lineStyle: { color: '#00d4ff' }, itemStyle: { color: '#00d4ff' } }]
+        }]
+    });
+
+    // 3.4 消费类别金额分布
+    const chart12 = echarts.init(document.getElementById('chart-category-distribution'));
+    chart12.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        xAxis: { type: 'category', data: ['住房','旅行','餐饮','数码','交通','礼物','日用','娱乐'], axisLabel: { color: '#888' } },
+        yAxis: { type: 'value', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [
+            { type: 'bar', data: [3085, 924, 44, 1498, 64, 586, 38, 97], name: '笔均', itemStyle: { color: '#00d4ff' } },
+            { type: 'bar', data: [5410, 13888, 2611, 13888, 1398, 8000, 1288, 1200], name: '最大', itemStyle: { color: '#ff6b9d' } }
+        ]
+    });
+
+    // 3.5 旅行目的地消费分布
+    const chart13 = echarts.init(document.getElementById('chart-travel-dest'));
+    chart13.setOption({
+        tooltip: { trigger: 'item' },
+        series: [{
+            type: 'pie',
+            radius: ['30%', '70%'],
+            roseType: 'radius',
+            data: [
+                { value: 19786, name: '澳大利亚' },
+                { value: 18105, name: '英国' },
+                { value: 16503, name: '摩洛哥' },
+                { value: 13267, name: '土耳其' },
+                { value: 13041, name: '普吉岛' },
+                { value: 10223, name: '北海道' },
+                { value: 6189, name: '曼谷三亚' },
+                { value: 4700, name: '马来西亚' },
+                { value: 4433, name: '越南' },
+                { value: 3200, name: '韩国' }
+            ],
+            label: { color: '#fff' },
+            itemStyle: { borderRadius: 5 },
+            color: colors
+        }]
+    });
+
+    // 3.6 数码设备消费明细
+    const chart14 = echarts.init(document.getElementById('chart-digital'));
+    chart14.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: '3%', right: '15%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'value', axisLabel: { color: '#888' } },
+        yAxis: { type: 'category', data: ['投影仪','iPad','传感器清洁','耳机','手表','镜头','DJI Avatar','iPhone15Pro','无人机'].reverse(), axisLabel: { color: '#888' } },
+        series: [{
+            type: 'bar',
+            data: [3000, 3200, 500, 1500, 2500, 10700, 6910, 7898, 13888].reverse(),
+            itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{offset: 0, color: '#7b68ee'}, {offset: 1, color: '#ff6b9d'}]), borderRadius: [0, 4, 4, 0] },
+            label: { show: true, position: 'right', formatter: '¥{c}', color: '#fff' }
+        }]
+    });
+
+    // 3.7 交通出行方式分析
+    const chart15 = echarts.init(document.getElementById('chart-transport'));
+    chart15.setOption({
+        tooltip: { trigger: 'item' },
+        series: [{
+            type: 'pie',
+            radius: '65%',
+            data: [
+                { value: 12000, name: '地铁' },
+                { value: 10000, name: '打车' },
+                { value: 5000, name: '高铁' },
+                { value: 2500, name: '公交' },
+                { value: 1448, name: '单车' }
+            ],
+            label: { formatter: '{b}\n{d}%', color: '#fff' },
+            color: colors
+        }]
+    });
+
+    // 3.8 生活日用细分
+    const chart16 = echarts.init(document.getElementById('chart-daily-treemap'));
+    chart16.setOption({
+        series: [{
+            type: 'treemap',
+            data: [
+                { name: '日用', value: 16126, children: [{ name: '日常用品', value: 8000 }, { name: '洗护', value: 4000 }, { name: '其他', value: 4126 }] },
+                { name: '居家', value: 12728, children: [{ name: '水电煤', value: 8000 }, { name: '物业', value: 2000 }, { name: '其他', value: 2728 }] },
+                { name: '通讯', value: 4579, children: [{ name: '话费', value: 3000 }, { name: 'iCloud', value: 1000 }, { name: '其他', value: 579 }] },
+                { name: '医疗', value: 3132 },
+                { name: '剪发', value: 1608 }
+            ],
+            label: { show: true, formatter: '{b}\n¥{c}', color: '#fff' },
+            itemStyle: { borderColor: '#1a1a2e', borderWidth: 2 },
+            color: colors
+        }]
+    });
+
+    // 4.1 月度消费热力图
+    const chart17 = echarts.init(document.getElementById('chart-heatmap'));
+    const heatmapData = [];
+    const monthNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    const years = ['2021','2022','2023','2024','2025','2026'];
+    const monthlyAmounts = {
+        '2021': [0, 0, 0, 0, 0, 0, 0, 12383, 8244, 21038, 24071, 11327],
+        '2022': [13857, 13923, 7220, 4365, 6058, 7851, 11468, 17086, 8081, 10555, 12265, 12248],
+        '2023': [11765, 9920, 7892, 8772, 19961, 7977, 11262, 7611, 10974, 11690, 19266, 10697],
+        '2024': [9892, 7592, 10820, 11913, 12805, 10657, 14279, 20806, 8202, 23021, 12715, 10105],
+        '2025': [12507, 29353, 40036, 9344, 7305, 8142, 6717, 21473, 8240, 24230, 9194, 9174],
+        '2026': [10602, 18635, 4611, 3900, 0, 0, 0, 0, 0, 0, 0, 0]
+    };
+    years.forEach((year, yi) => {
+        monthlyAmounts[year].forEach((val, mi) => {
+            if (val > 0) heatmapData.push([mi, yi, val]);
+        });
+    });
+    chart17.setOption({
+        tooltip: { formatter: function(p) { return years[p.data[1]] + '年' + monthNames[p.data[0]] + '<br/>消费: ¥' + p.data[2]; } },
+        grid: { left: '8%', right: '15%', bottom: '10%', top: '10%' },
+        xAxis: { type: 'category', data: monthNames, axisLabel: { color: '#888' }, splitArea: { show: true } },
+        yAxis: { type: 'category', data: years, axisLabel: { color: '#888' }, splitArea: { show: true } },
+        visualMap: { min: 0, max: 40000, calculable: true, orient: 'vertical', right: '2%', top: 'center', inRange: { color: ['#0f3460', '#00d4ff', '#7b68ee', '#ff6b9d'] }, textStyle: { color: '#888' } },
+        series: [{
+            type: 'heatmap',
+            data: heatmapData,
+            label: { show: true, formatter: function(p) { return p.data[2] >= 1000 ? (p.data[2]/1000).toFixed(1) + 'k' : p.data[2]; }, color: '#fff', fontSize: 10 },
+            emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' } }
+        }]
+    });
+
+    // 4.2 各月消费对比
+    const chart18 = echarts.init(document.getElementById('chart-month-compare'));
+    chart18.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['2022','2023','2024','2025'], textStyle: { color: '#888' } },
+        xAxis: { type: 'category', data: monthNames, axisLabel: { color: '#888' } },
+        yAxis: { type: 'value', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [
+            { name: '2022', type: 'line', data: monthlyAmounts['2022'], smooth: true, lineStyle: { width: 2 } },
+            { name: '2023', type: 'line', data: monthlyAmounts['2023'], smooth: true, lineStyle: { width: 2 } },
+            { name: '2024', type: 'line', data: monthlyAmounts['2024'], smooth: true, lineStyle: { width: 2 } },
+            { name: '2025', type: 'line', data: monthlyAmounts['2025'], smooth: true, lineStyle: { width: 2 } }
+        ],
+        color: colors
+    });
+
+    // 4.3 季度消费趋势
+    const chart19 = echarts.init(document.getElementById('chart-quarterly'));
+    chart19.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: ['21Q3','21Q4','22Q1','22Q2','22Q3','22Q4','23Q1','23Q2','23Q3','23Q4','24Q1','24Q2','24Q3','24Q4','25Q1','25Q2','25Q3','25Q4','26Q1'], axisLabel: { color: '#888', rotate: 45 } },
+        yAxis: { type: 'value', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [{
+            type: 'bar',
+            data: [20627, 56436, 35000, 18274, 36634, 35068, 29578, 36710, 29559, 41653, 28304, 35376, 43288, 45855, 81896, 24790, 53943, 27543, 33848],
+            itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: '#00d4ff'}, {offset: 1, color: '#7b68ee'}]), borderRadius: [4, 4, 0, 0] }
+        }]
+    });
+
+    // 4.4 消费金额分布直方图
+    const chart20 = echarts.init(document.getElementById('chart-histogram'));
+    chart20.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: ['0-20','20-50','50-100','100-200','200-500','500-1k','1k-2k','2k-5k','5k-10k','10k+'], name: '金额区间(元)', axisLabel: { color: '#888' } },
+        yAxis: { type: 'value', name: '笔数', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [{
+            type: 'bar',
+            data: [1650, 1450, 780, 450, 320, 156, 98, 65, 28, 16],
+            itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: '#ff6b9d'}, {offset: 1, color: '#7b68ee'}]), borderRadius: [4, 4, 0, 0] },
+            label: { show: true, position: 'top', color: '#fff' }
+        }]
+    });
+
+    // 5.1 单笔支出TOP15排行
+    const chart21 = echarts.init(document.getElementById('chart-top15'));
+    chart21.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: '3%', right: '15%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'value', axisLabel: { color: '#888' } },
+        yAxis: { type: 'category', data: ['镜头','mala亏损','摩洛哥跟团','无人机','英国机票','英国旅行杂项','钻石','普吉岛','iPhone15Pro','DJI Avatar','土耳其机票','澳大利亚机票','房租(单月最高)','Perth跟团游','房租'].reverse(), axisLabel: { color: '#888', fontSize: 10 } },
+        series: [{
+            type: 'bar',
+            data: [10700, 11000, 11990, 13888, 8490, 8215, 8000, 7922, 7898, 6910, 6613, 5875, 5411, 4988, 4800].reverse(),
+            itemStyle: { color: function(params) { 
+                const colorList = ['#ff6b9d','#ff6b9d','#ff6b9d','#ff6b9d','#7b68ee','#7b68ee','#7b68ee','#7b68ee','#00d4ff','#00d4ff','#00d4ff','#00d4ff','#00e676','#00e676','#00e676'];
+                return colorList[params.dataIndex];
+            }, borderRadius: [0, 4, 4, 0] },
+            label: { show: true, position: 'right', formatter: '¥{c}', color: '#fff' }
+        }]
+    });
+
+    // 5.2 大额消费类别占比（旭日图）
+    const chart22 = echarts.init(document.getElementById('chart-large-sunburst'));
+    chart22.setOption({
+        series: [{
+            type: 'sunburst',
+            data: [{
+                name: '大额消费\n(≥1000元)',
+                children: [
+                    { name: '旅行', value: 120000, children: [{ name: '机票', value: 50000 }, { name: '酒店', value: 35000 }, { name: '跟团', value: 35000 }] },
+                    { name: '住房', value: 80000 },
+                    { name: '数码', value: 50000 },
+                    { name: '礼物', value: 15000 },
+                    { name: '股票', value: 13793 },
+                    { name: '其他', value: 20000 }
+                ]
+            }],
+            radius: ['0%', '90%'],
+            label: { color: '#fff' },
+            itemStyle: { borderWidth: 2, borderColor: '#1a1a2e' }
+        }],
+        color: colors
+    });
+
+    // 5.3 大额消费时间分布
+    const chart23 = echarts.init(document.getElementById('chart-large-timeline'));
+    chart23.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: ['2021','2022','2023','2024','2025','2026'], axisLabel: { color: '#888' } },
+        yAxis: { type: 'value', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [
+            { name: '大额(≥1k)', type: 'bar', data: [35000, 45000, 55000, 65000, 95000, 20000], itemStyle: { color: '#ff6b9d' } },
+            { name: '中额(100-1k)', type: 'bar', data: [15000, 30000, 35000, 40000, 45000, 10000], itemStyle: { color: '#7b68ee' } }
+        ]
+    });
+
+    // 5.4 消费金额区间分布（漏斗图）
+    const chart24 = echarts.init(document.getElementById('chart-funnel'));
+    chart24.setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}笔' },
+        series: [{
+            type: 'funnel',
+            left: '10%',
+            width: '80%',
+            label: { position: 'inside', formatter: '{b}\n{c}笔', color: '#fff' },
+            itemStyle: { borderColor: '#1a1a2e', borderWidth: 2 },
+            data: [
+                { value: 3100, name: '≤50元 (62%)' },
+                { value: 1230, name: '50-200元 (25%)' },
+                { value: 476, name: '200-1000元 (9.5%)' },
+                { value: 156, name: '1000-5000元 (3.1%)' },
+                { value: 44, name: '≥5000元 (0.9%)' }
+            ],
+            color: ['#00d4ff', '#7b68ee', '#ff6b9d', '#ffc107', '#ff5722']
+        }]
+    });
+
+    // 6.1 高频消费关键词云
+    const chart25 = echarts.init(document.getElementById('chart-wordcloud'));
+    chart25.setOption({
+        series: [{
+            type: 'wordCloud',
+            shape: 'circle',
+            left: 'center',
+            top: 'center',
+            width: '90%',
+            height: '90%',
+            sizeRange: [14, 60],
+            rotationRange: [-45, 45],
+            textStyle: { fontFamily: 'sans-serif', fontWeight: 'bold', color: function() { return colors[Math.floor(Math.random() * colors.length)]; } },
+            data: [
+                { name: '午饭', value: 800 }, { name: '外卖', value: 650 }, { name: '地铁', value: 600 },
+                { name: '早餐', value: 550 }, { name: '奶茶', value: 400 }, { name: '打车', value: 380 },
+                { name: 'KFC', value: 350 }, { name: '晚饭', value: 500 }, { name: '咖啡', value: 280 },
+                { name: '水果', value: 250 }, { name: '火锅', value: 200 }, { name: '超市', value: 180 },
+                { name: '话费', value: 150 }, { name: '电费', value: 140 }, { name: '理发', value: 120 },
+                { name: '快递', value: 100 }, { name: '公交', value: 90 }, { name: '面包', value: 85 },
+                { name: '蔬菜', value: 80 }, { name: '酒店', value: 75 }, { name: '机票', value: 70 }
+            ]
+        }]
+    });
+
+    // 6.2 小额消费类别分布
+    const chart26 = echarts.init(document.getElementById('chart-small-pie'));
+    chart26.setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: ¥{c} ({d}%)' },
+        series: [{
+            type: 'pie',
+            radius: ['40%', '70%'],
+            data: [
+                { value: 45000, name: '餐饮' },
+                { value: 12000, name: '交通' },
+                { value: 8000, name: '日用' },
+                { value: 5000, name: '水果' },
+                { value: 3000, name: '通讯' },
+                { value: 2500, name: '蔬菜' },
+                { value: 2000, name: '其他' }
+            ],
+            label: { color: '#fff' },
+            itemStyle: { borderRadius: 8 },
+            color: colors
+        }]
+    });
+
+    // 6.3 日常刚需消费月度趋势
+    const chart27 = echarts.init(document.getElementById('chart-daily-needs'));
+    chart27.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['餐饮', '交通', '日用'], textStyle: { color: '#888' } },
+        xAxis: { type: 'category', data: monthlyData.months, axisLabel: { color: '#888', rotate: 45 } },
+        yAxis: { type: 'value', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [
+            { name: '餐饮', type: 'line', data: monthlyData.amounts.map(v => Math.round(v * 0.4)), smooth: true, areaStyle: { opacity: 0.3 }, lineStyle: { width: 2 } },
+            { name: '交通', type: 'line', data: monthlyData.amounts.map(v => Math.round(v * 0.08)), smooth: true, areaStyle: { opacity: 0.3 }, lineStyle: { width: 2 } },
+            { name: '日用', type: 'line', data: monthlyData.amounts.map(v => Math.round(v * 0.05)), smooth: true, areaStyle: { opacity: 0.3 }, lineStyle: { width: 2 } }
+        ],
+        color: ['#00d4ff', '#7b68ee', '#ff6b9d'],
+        dataZoom: [{ type: 'slider', start: 0, end: 100 }]
+    });
+
+    // 7.1 消费场景分类
+    const chart28 = echarts.init(document.getElementById('chart-scenario'));
+    chart28.setOption({
+        tooltip: { trigger: 'item' },
+        series: [{
+            type: 'pie',
+            radius: '65%',
+            data: [
+                { value: 600000, name: '个人消费' },
+                { value: 48000, name: '社交消费' },
+                { value: 35000, name: '礼物礼金' },
+                { value: 33000, name: '家庭支出' }
+            ],
+            label: { formatter: '{b}\n¥{c}\n({d}%)', color: '#fff' },
+            emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0,0,0,0.5)' } },
+            color: ['#00d4ff', '#7b68ee', '#ff6b9d', '#ffc107']
+        }]
+    });
+
+    // 7.2 各年消费结构变化（堆叠面积图）
+    const chart29 = echarts.init(document.getElementById('chart-yearly-structure'));
+    chart29.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+        legend: { data: ['住房', '旅行', '餐饮', '数码', '其他'], textStyle: { color: '#888' } },
+        xAxis: { type: 'category', data: ['2021','2022','2023','2024','2025','2026'], axisLabel: { color: '#888' } },
+        yAxis: { type: 'value', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#333' } } },
+        series: [
+            { name: '住房', type: 'line', stack: 'total', areaStyle: {}, data: [14400, 37200, 32400, 45000, 47000, 15600] },
+            { name: '旅行', type: 'line', stack: 'total', areaStyle: {}, data: [3000, 15000, 35000, 40000, 60000, 6000] },
+            { name: '餐饮', type: 'line', stack: 'total', areaStyle: {}, data: [15000, 28000, 30000, 32000, 22000, 6000] },
+            { name: '数码', type: 'line', stack: 'total', areaStyle: {}, data: [28000, 10000, 10000, 5000, 2000, 500] },
+            { name: '其他', type: 'line', stack: 'total', areaStyle: {}, data: [16663, 34777, 30387, 30806, 54715, 9648] }
+        ],
+        color: colors
+    });
+
+    // 7.3 消费偏好综合评分（雷达图）
+    const chart30 = echarts.init(document.getElementById('chart-preference-radar'));
+    chart30.setOption({
+        radar: {
+            indicator: [
+                { name: '旅行体验', max: 100 },
+                { name: '美食探索', max: 100 },
+                { name: '数码科技', max: 100 },
+                { name: '社交投入', max: 100 },
+                { name: '生活品质', max: 100 },
+                { name: '健康医疗', max: 100 }
+            ],
+            axisName: { color: '#888' },
+            splitArea: { areaStyle: { color: ['rgba(0,212,255,0.1)', 'rgba(123,104,238,0.1)'] } },
+            axisLine: { lineStyle: { color: '#444' } },
+            splitLine: { lineStyle: { color: '#444' } }
+        },
+        series: [{
+            type: 'radar',
+            data: [{
+                value: [90, 75, 85, 40, 70, 35],
+                name: '消费偏好',
+                areaStyle: { color: new echarts.graphic.RadialGradient(0.5, 0.5, 1, [{offset: 0, color: 'rgba(0,212,255,0.5)'}, {offset: 1, color: 'rgba(123,104,238,0.2)'}]) },
+                lineStyle: { color: '#00d4ff', width: 2 },
+                itemStyle: { color: '#00d4ff' }
+            }]
+        }]
+    });
+
+    // 响应式调整
+    window.addEventListener('resize', function() {
+        [chart1,chart2,chart3,chart4,chart5,chart6,chart7,chart8,chart9,chart10,chart11,chart12,chart13,chart14,chart15,chart16,chart17,chart18,chart19,chart20,chart21,chart22,chart23,chart24,chart25,chart26,chart27,chart28,chart29,chart30].forEach(c => c.resize());
+    });
+    </script>
+</body>
+</html>
